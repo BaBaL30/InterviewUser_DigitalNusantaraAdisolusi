@@ -5,10 +5,14 @@ import Starscream
 final class StarscreamTransport: WebSocketTransport {
     var onEvent: ((WebSocketTransportEvent) -> Void)?
 
+    // Starscream ignores NWConnection's `.waiting` state (e.g. connection refused), so a dead server never reports failure.
+    private static let connectTimeout: TimeInterval = 5
+
     private let url: URL
     private let callbackQueue: DispatchQueue
     private var socket: WebSocket?
     private var isOpen = false
+    private var connectTimeoutWorkItem: DispatchWorkItem?
     private let log = OSLog(subsystem: "MiniChatSDK", category: "Transport")
 
     init(url: URL, callbackQueue: DispatchQueue) {
@@ -24,7 +28,7 @@ final class StarscreamTransport: WebSocketTransport {
         dispatchPrecondition(condition: .onQueue(callbackQueue))
         detachSocket()?.forceDisconnect()
         // A fresh socket per attempt avoids leftover engine state from the previous connection.
-        let socket = WebSocket(request: URLRequest(url: url))
+        let socket = WebSocket(request: URLRequest(url: url, timeoutInterval: Self.connectTimeout))
         socket.callbackQueue = callbackQueue
         socket.onEvent = { [weak self, weak socket] event in
             guard let self = self, let socket = socket, socket === self.socket else { return }
@@ -32,6 +36,7 @@ final class StarscreamTransport: WebSocketTransport {
         }
         self.socket = socket
         socket.connect()
+        scheduleConnectTimeout(for: socket)
     }
 
     func disconnect() {
@@ -51,7 +56,18 @@ final class StarscreamTransport: WebSocketTransport {
         }
     }
 
+    private func scheduleConnectTimeout(for socket: WebSocket) {
+        let workItem = DispatchWorkItem { [weak self, weak socket] in
+            guard let self = self, let socket = socket, socket === self.socket, !self.isOpen else { return }
+            self.close(reason: "connect timeout")
+        }
+        connectTimeoutWorkItem = workItem
+        callbackQueue.asyncAfter(deadline: .now() + Self.connectTimeout, execute: workItem)
+    }
+
     private func detachSocket() -> WebSocket? {
+        connectTimeoutWorkItem?.cancel()
+        connectTimeoutWorkItem = nil
         let previous = socket
         previous?.onEvent = nil
         socket = nil
@@ -63,6 +79,7 @@ final class StarscreamTransport: WebSocketTransport {
         switch event {
         case .connected:
             isOpen = true
+            connectTimeoutWorkItem?.cancel()
             onEvent?(.connected)
         case .text(let text):
             onEvent?(.text(text))

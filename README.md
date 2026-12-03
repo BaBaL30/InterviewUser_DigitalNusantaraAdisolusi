@@ -16,6 +16,22 @@ _Menyusul._
 
 ## Cara Menjalankan
 
+### Server echo lokal
+
+```bash
+cd Server
+npm install
+npm start
+```
+
+Server berjalan di `ws://localhost:8080` dan mengembalikan setiap pesan apa adanya. Untuk mendemokan reconnect, putuskan semua koneksi secara berkala:
+
+```bash
+DROP_EVERY_MS=5000 npm start
+```
+
+Port bisa diganti dengan variabel `PORT`.
+
 ### Test
 
 Core logic dites di macOS. `swift test` butuh XCTest dari Xcode, bukan Command Line Tools:
@@ -63,6 +79,7 @@ _Menyusul._
 - **Banner koneksi:** "Menghubungkan…", "Terputus — mencoba lagi dalam N dtk" (tanpa countdown), lalu "Terhubung" selama 1,5 detik sebelum disembunyikan. Setiap perubahan dibacakan VoiceOver lewat announcement.
 - **Public API hanya `MiniChat`, `MiniChatConfiguration`, `MiniChatTheme`, dan `ReconnectPolicy`.** `ReconnectPolicy` diekspos lewat `public typealias`, sehingga aplikasi cukup `import MiniChatSDK`. Sudah dicek dengan package klien terpisah: API publik bisa di-compile, sedangkan `ChatService`, `ChatMessage`, `ChatViewController`, dan `ColorTokens` tidak terlihat.
 - **`makeChatViewController()` mengembalikan view controller biasa, tanpa navigation controller.** Host app yang memutuskan mau di-push atau di-present. Koneksi dibuka saat view dimuat dan ditutup saat view controller dilepas. Memanggilnya sebelum `configure` akan menghentikan aplikasi lewat `preconditionFailure` dengan pesan yang jelas. `configure` yang dipanggil ulang hanya berlaku untuk layar yang dibuat setelahnya.
+- **Batas waktu connect 5 detik di `StarscreamTransport`.** Kalau server mati (koneksi ditolak), `NWConnection` masuk state `.waiting`. Starscream 4.0.8 mengabaikan state itu dan tidak mengirim event apa pun, sehingga tanpa batas waktu koneksi tertahan di "Menghubungkan…" selamanya. Masalah ini ketemu saat diuji dengan server lokal yang dimatikan.
 - **`.xcodeproj` Example tidak di-commit.** Dibuat ulang dengan `xcodegen generate`.
 
 ## Batasan yang Diketahui
