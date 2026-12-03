@@ -50,6 +50,10 @@ _Menyusul._
 - **`ChatService` mengirim satu pesan dalam satu waktu.** Pesan berikutnya baru dikirim setelah write sebelumnya selesai, sehingga urutan terjaga. Kalau write gagal atau koneksi putus saat pesan sedang dikirim, pesan kembali ke depan antrian dengan status `.queued`. Write yang gagal juga dianggap tanda koneksi putus, sehingga memicu reconnect.
 - **Semua state `ChatService` hidup di satu serial queue**, yang sama dengan queue milik transport, timer reconnect, dan `NetworkMonitor`. Callback juga dikirim di queue itu. ViewModel adalah satu-satunya titik yang pindah ke main thread.
 - **Echo ditampilkan sebagai bubble masuk baru, bukan menggantikan bubble keluar.** Envelope yang kembali dari server, apa pun id-nya, dirender sebagai pesan masuk dengan id baru. Dengan begitu id di UI tidak pernah bentrok, dan demo kiri-kanan langsung jalan dengan echo server.
+- **Semua nilai visual berasal dari token** (`ColorTokens`, `Typography`, `Spacing`, `Radius`). Warna dark mode memakai `UIColor { traitCollection in }` di iOS 13+, dengan fallback warna light di iOS 12.
+- **`MiniChatTheme` hanya mengekspos `primary`.** Warna lain sudah ditetapkan oleh design system. Ini cukup untuk branding tanpa membuat kombinasi warna yang kontrasnya buruk.
+- **Kontras teks (WCAG):** putih di atas `#2F6BFF` 4.5:1, teks masuk 16.3:1 (light) dan 12.5:1 (dark). `secondaryText` `#6B7280` di atas bubble masuk light hanya 4.24:1, jadi waktu dan status di dalam bubble memakai warna teks bubble itu sendiri. `secondaryText` hanya dipakai di atas background. Teks putih di banner amber light hanya 2.15:1, jadi ditambah token `bannerText`: gelap di light mode (8.65:1), putih di dark mode (5.02:1).
+- **Banner memakai font footnote semibold yang tetap ikut Dynamic Type**, lewat `UIFontMetrics`, karena `preferredFont` tidak punya opsi ketebalan.
 - **`.xcodeproj` Example tidak di-commit.** Dibuat ulang dengan `xcodegen generate`.
 
 ## Batasan yang Diketahui
