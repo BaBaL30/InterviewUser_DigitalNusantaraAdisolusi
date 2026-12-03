@@ -61,6 +61,8 @@ _Menyusul._
 - **Core diakses UI lewat access level `package` (Swift 5.9).** Tipe seperti `ChatService` dan `ChatMessage` terlihat oleh target `MiniChatSDK`, tapi tidak oleh aplikasi pemakai.
 - **Auto-scroll hanya jika user sudah dekat bagian bawah (≤ 80pt) atau pesan dikirim user sendiri.** Scroll dijalankan di completion `performBatchUpdates`, karena sebelum itu `contentSize` masih memakai `estimatedRowHeight` untuk baris baru dan scroll berhenti terlalu cepat.
 - **Banner koneksi:** "Menghubungkan…", "Terputus — mencoba lagi dalam N dtk" (tanpa countdown), lalu "Terhubung" selama 1,5 detik sebelum disembunyikan. Setiap perubahan dibacakan VoiceOver lewat announcement.
+- **Public API hanya `MiniChat`, `MiniChatConfiguration`, `MiniChatTheme`, dan `ReconnectPolicy`.** `ReconnectPolicy` diekspos lewat `public typealias`, sehingga aplikasi cukup `import MiniChatSDK`. Sudah dicek dengan package klien terpisah: API publik bisa di-compile, sedangkan `ChatService`, `ChatMessage`, `ChatViewController`, dan `ColorTokens` tidak terlihat.
+- **`makeChatViewController()` mengembalikan view controller biasa, tanpa navigation controller.** Host app yang memutuskan mau di-push atau di-present. Koneksi dibuka saat view dimuat dan ditutup saat view controller dilepas. Memanggilnya sebelum `configure` akan menghentikan aplikasi lewat `preconditionFailure` dengan pesan yang jelas. `configure` yang dipanggil ulang hanya berlaku untuk layar yang dibuat setelahnya.
 - **`.xcodeproj` Example tidak di-commit.** Dibuat ulang dengan `xcodegen generate`.
 
 ## Batasan yang Diketahui
