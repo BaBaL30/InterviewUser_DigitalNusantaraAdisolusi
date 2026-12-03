@@ -37,6 +37,8 @@ _Menyusul._
 - **Payload non-JSON tampil sebagai pesan masuk.** Apa pun yang tidak bisa di-decode menjadi `{"id","text","sentAt"}`, misalnya banner server publik atau JSON rusak, ditampilkan apa adanya sebagai bubble kiri. Tidak ada pesan yang diam-diam dibuang, dan codec tidak pernah crash.
 - **`sentAt` dikirim sebagai epoch milidetik bilangan bulat**, bukan pecahan, supaya mudah dibaca server lain.
 - **Status pesan masuk selalu `.sent`.** Status hanya bermakna untuk pesan keluar, jadi tidak dibuat optional.
+- **Backoff eksponensial + jitter.** `delay = min(maxDelay, baseDelay × multiplier^attempt)`, lalu dikali faktor acak `1 ± jitter` dan di-clamp ke `[0, maxDelay]`. Jitter mencegah banyak klien reconnect bersamaan setelah server pulih. Sumber acak di-inject supaya test deterministik.
+- **`ReconnectPolicy` didefinisikan `public` di `MiniChatCore`** karena dipakai oleh `ConnectionManager` dan juga oleh konfigurasi publik.
 - **`.xcodeproj` Example tidak di-commit.** Dibuat ulang dengan `xcodegen generate`.
 
 ## Batasan yang Diketahui
