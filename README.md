@@ -43,6 +43,10 @@ _Menyusul._
 - **`OutboxQueue` adalah value type tanpa lock.** Thread-safety ditangani di satu tempat, yaitu serial queue milik `ChatService`. Write yang gagal dikembalikan ke depan antrian tanpa memperhitungkan kapasitas, karena pesan itu sudah dihitung saat masuk.
 - **`StarscreamTransport` membuat socket baru setiap kali connect** dan mengabaikan event dari socket lama, sehingga sisa state koneksi sebelumnya tidak ikut terbawa. Semua event dan completion dikirim di satu `callbackQueue` milik pemanggil.
 - **Write callback Starscream tidak menjamin pesan terkirim.** Kalau socket sudah tertutup, Starscream membuang write tanpa memanggil completion. Transport menolak write lebih awal (`didWrite == false`) saat socket tidak terbuka. Pesan yang masih `.sending` saat koneksi putus akan dikembalikan ke antrian oleh `ChatService`.
+- **`ConnectionManager` adalah state machine kecil** (`idle → connecting → connected → waitingToReconnect → …`, dan `disconnected` saat dihentikan manual). Ia tidak memakai lock. Semua panggilan, event transport, timer, dan update jaringan berjalan di satu serial queue.
+- **Waktu dan jaringan di-inject.** `Scheduler` (produksi: `DispatchScheduler`, test: `ManualScheduler`) dan `NetworkMonitoring` membuat test reconnect deterministik tanpa `sleep`.
+- **`NetworkMonitor` memakai `NWPathMonitor` (iOS 12+).** Saat jaringan kembali dan koneksi sedang menunggu reconnect, timer dibatalkan dan koneksi langsung dicoba lagi. Monitor dibuat ulang setiap `start()` karena `NWPathMonitor` yang sudah di-cancel tidak bisa di-start lagi.
+- **Perpindahan ke background tidak ditangani khusus.** Kalau iOS memutus socket, alur reconnect biasa yang berjalan.
 - **`.xcodeproj` Example tidak di-commit.** Dibuat ulang dengan `xcodegen generate`.
 
 ## Batasan yang Diketahui
