@@ -1,6 +1,6 @@
 import Foundation
 
-enum ConnectionState: Equatable {
+package enum ConnectionState: Equatable {
     case idle
     case connecting
     case connected

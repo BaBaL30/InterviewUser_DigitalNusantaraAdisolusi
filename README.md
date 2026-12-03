@@ -57,6 +57,10 @@ _Menyusul._
 - **Satu `MessageBubbleCell` untuk dua arah.** Cell menyimpan dua set constraint, outgoing (menempel kanan) dan incoming (menempel kiri), lalu mengaktifkan salah satunya saat `configure`. Lebar bubble dibatasi maksimal 75% lebar konten, dan tingginya mengikuti Auto Layout (`automaticDimension`).
 - **Input bar tumbuh lewat intrinsic size `UITextView`.** Selama isinya muat, scroll dimatikan sehingga tinggi mengikuti isi. Lewat 5 baris, scroll dinyalakan dan tinggi dikunci. Tinggi baris dihitung dari `ascender - descender + leading`, karena `font.lineHeight` tidak memasukkan leading yang dipakai `UITextView`. Batasnya dihitung ulang saat ukuran Dynamic Type berubah.
 - **Keyboard ditangani lewat notifikasi.** `KeyboardObserver` mendengarkan `keyboardWillChangeFrame` dan `keyboardWillHide`, mengonversi frame keyboard dari koordinat layar ke koordinat `view` (benar juga untuk iPad split view dan form sheet), lalu mengirim tinggi overlap beserta durasi dan curve animasinya. Observer berbasis block disimpan sebagai token dan dilepas di `deinit`.
+- **Binding MVVM berbasis closure, tanpa Combine.** `ChatViewModel` mengirim `Update` granular (`insertedRow`, `updatedRow`, `banner`, `sendEnabled`) lewat satu closure `onUpdate`. Tabel memakai `insertRows`/`reloadRows`, bukan `reloadData`. Callback `ChatService` dipindah ke main thread sekali saja di ViewModel.
+- **Core diakses UI lewat access level `package` (Swift 5.9).** Tipe seperti `ChatService` dan `ChatMessage` terlihat oleh target `MiniChatSDK`, tapi tidak oleh aplikasi pemakai.
+- **Auto-scroll hanya jika user sudah dekat bagian bawah (≤ 80pt) atau pesan dikirim user sendiri.** Scroll dijalankan di completion `performBatchUpdates`, karena sebelum itu `contentSize` masih memakai `estimatedRowHeight` untuk baris baru dan scroll berhenti terlalu cepat.
+- **Banner koneksi:** "Menghubungkan…", "Terputus — mencoba lagi dalam N dtk" (tanpa countdown), lalu "Terhubung" selama 1,5 detik sebelum disembunyikan. Setiap perubahan dibacakan VoiceOver lewat announcement.
 - **`.xcodeproj` Example tidak di-commit.** Dibuat ulang dengan `xcodegen generate`.
 
 ## Batasan yang Diketahui

@@ -1,15 +1,15 @@
 import Foundation
 
-struct ChatMessage: Equatable {
-    enum Direction: Equatable {
+package struct ChatMessage: Equatable {
+    package enum Direction: Equatable {
         case outgoing
         case incoming
     }
 
-    let id: UUID
-    let text: String
-    let direction: Direction
-    let sentAt: Date
+    package let id: UUID
+    package let text: String
+    package let direction: Direction
+    package let sentAt: Date
     // Incoming messages are always `.sent`; the status only matters for outgoing ones.
-    var status: MessageStatus
+    package var status: MessageStatus
 }

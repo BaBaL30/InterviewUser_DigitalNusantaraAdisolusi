@@ -1,10 +1,10 @@
 import Foundation
 
 // All state lives on `queue`; callbacks are delivered on it too.
-final class ChatService {
-    var onMessage: ((ChatMessage) -> Void)?
-    var onStatusChange: ((_ messageID: UUID, _ status: MessageStatus) -> Void)?
-    var onConnectionStateChange: ((ConnectionState) -> Void)?
+package final class ChatService {
+    package var onMessage: ((ChatMessage) -> Void)?
+    package var onStatusChange: ((_ messageID: UUID, _ status: MessageStatus) -> Void)?
+    package var onConnectionStateChange: ((ConnectionState) -> Void)?
 
     private let connection: ConnectionManager
     private let queue: DispatchQueue
@@ -29,7 +29,7 @@ final class ChatService {
         }
     }
 
-    static func make(url: URL, reconnectPolicy: ReconnectPolicy) -> ChatService {
+    package static func make(url: URL, reconnectPolicy: ReconnectPolicy) -> ChatService {
         let queue = DispatchQueue(label: "MiniChatSDK.ChatService")
         let connection = ConnectionManager(
             transport: StarscreamTransport(url: url, callbackQueue: queue),
@@ -40,20 +40,20 @@ final class ChatService {
         return ChatService(connection: connection, queue: queue, clock: SystemClock())
     }
 
-    func start() {
+    package func start() {
         queue.async { [weak self] in
             self?.connection.start()
         }
     }
 
-    func stop() {
+    package func stop() {
         queue.async { [weak self] in
             self?.connection.stop()
             self?.requeueInFlight()
         }
     }
 
-    func send(text: String) {
+    package func send(text: String) {
         queue.async { [weak self] in
             self?.enqueueOutgoing(text)
         }
