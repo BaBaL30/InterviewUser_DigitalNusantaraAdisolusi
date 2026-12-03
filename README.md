@@ -41,6 +41,8 @@ _Menyusul._
 - **`ReconnectPolicy` didefinisikan `public` di `MiniChatCore`** karena dipakai oleh `ConnectionManager` dan juga oleh konfigurasi publik.
 - **Queue penuh membuang pesan paling lama dan menandainya `.failed`.** Kapasitas default 100. Pesan terbaru biasanya yang paling relevan bagi user, dan pesan yang dibuang tetap terlihat di UI dengan status "Gagal", bukan hilang diam-diam.
 - **`OutboxQueue` adalah value type tanpa lock.** Thread-safety ditangani di satu tempat, yaitu serial queue milik `ChatService`. Write yang gagal dikembalikan ke depan antrian tanpa memperhitungkan kapasitas, karena pesan itu sudah dihitung saat masuk.
+- **`StarscreamTransport` membuat socket baru setiap kali connect** dan mengabaikan event dari socket lama, sehingga sisa state koneksi sebelumnya tidak ikut terbawa. Semua event dan completion dikirim di satu `callbackQueue` milik pemanggil.
+- **Write callback Starscream tidak menjamin pesan terkirim.** Kalau socket sudah tertutup, Starscream membuang write tanpa memanggil completion. Transport menolak write lebih awal (`didWrite == false`) saat socket tidak terbuka. Pesan yang masih `.sending` saat koneksi putus akan dikembalikan ke antrian oleh `ChatService`.
 - **`.xcodeproj` Example tidak di-commit.** Dibuat ulang dengan `xcodegen generate`.
 
 ## Batasan yang Diketahui
