@@ -34,6 +34,9 @@ _Menyusul._
 - **Dua target.** `MiniChatCore` hanya Foundation sehingga bisa dites dengan `swift test` di macOS. `MiniChatSDK` berisi UIKit dan public API.
 - **File UIKit dibungkus `#if canImport(UIKit)`.** `swift test` di macOS tetap meng-compile semua target, termasuk `MiniChatSDK`. Tanpa guard ini build test di macOS gagal.
 - **Starscream dipin `exact: "4.0.8"`.** `URLSessionWebSocketTask` baru ada di iOS 13. `Package.swift` Starscream 4.0.8 tidak membatasi platform minimum, jadi aman untuk iOS 12.
+- **Payload non-JSON tampil sebagai pesan masuk.** Apa pun yang tidak bisa di-decode menjadi `{"id","text","sentAt"}`, misalnya banner server publik atau JSON rusak, ditampilkan apa adanya sebagai bubble kiri. Tidak ada pesan yang diam-diam dibuang, dan codec tidak pernah crash.
+- **`sentAt` dikirim sebagai epoch milidetik bilangan bulat**, bukan pecahan, supaya mudah dibaca server lain.
+- **Status pesan masuk selalu `.sent`.** Status hanya bermakna untuk pesan keluar, jadi tidak dibuat optional.
 - **`.xcodeproj` Example tidak di-commit.** Dibuat ulang dengan `xcodegen generate`.
 
 ## Batasan yang Diketahui

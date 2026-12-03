@@ -23,6 +23,10 @@ let package = Package(
         .target(
             name: "MiniChatSDK",
             dependencies: ["MiniChatCore"]
+        ),
+        .testTarget(
+            name: "MiniChatCoreTests",
+            dependencies: ["MiniChatCore"]
         )
     ]
 )
