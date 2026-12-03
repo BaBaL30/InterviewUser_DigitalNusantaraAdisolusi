@@ -32,6 +32,17 @@ DROP_EVERY_MS=5000 npm start
 
 Port bisa diganti dengan variabel `PORT`.
 
+### Example app
+
+```bash
+brew install xcodegen
+cd Example
+xcodegen generate
+open MiniChatExample.xcodeproj
+```
+
+Jalankan scheme `MiniChatExample`, pilih "Publik" (`wss://echo.websocket.org`) atau "Lokal" (`ws://localhost:8080`), lalu tekan "Buka Chat".
+
 ### Test
 
 Core logic dites di macOS. `swift test` butuh XCTest dari Xcode, bukan Command Line Tools:
@@ -72,15 +83,17 @@ _Menyusul._
 - **Banner memakai font footnote semibold yang tetap ikut Dynamic Type**, lewat `UIFontMetrics`, karena `preferredFont` tidak punya opsi ketebalan.
 - **Satu `MessageBubbleCell` untuk dua arah.** Cell menyimpan dua set constraint, outgoing (menempel kanan) dan incoming (menempel kiri), lalu mengaktifkan salah satunya saat `configure`. Lebar bubble dibatasi maksimal 75% lebar konten, dan tingginya mengikuti Auto Layout (`automaticDimension`).
 - **Input bar tumbuh lewat intrinsic size `UITextView`.** Selama isinya muat, scroll dimatikan sehingga tinggi mengikuti isi. Lewat 5 baris, scroll dinyalakan dan tinggi dikunci. Tinggi baris dihitung dari `ascender - descender + leading`, karena `font.lineHeight` tidak memasukkan leading yang dipakai `UITextView`. Batasnya dihitung ulang saat ukuran Dynamic Type berubah.
-- **Keyboard ditangani lewat notifikasi.** `KeyboardObserver` mendengarkan `keyboardWillChangeFrame` dan `keyboardWillHide`, mengonversi frame keyboard dari koordinat layar ke koordinat `view` (benar juga untuk iPad split view dan form sheet), lalu mengirim tinggi overlap beserta durasi dan curve animasinya. Observer berbasis block disimpan sebagai token dan dilepas di `deinit`.
+- **Input bar adalah `inputAccessoryView`, bukan view yang ditempel ke bawah dengan constraint** (menyimpang dari PRD). Dengan constraint, saat keyboard ditarik turun secara interaktif input bar tertinggal dan muncul celah, karena notifikasi keyboard baru datang setelah jari dilepas. Sebagai accessory view, UIKit menggerakkan bar bersama keyboard, dan bar tetap tampil di bawah saat keyboard tertutup.
+- **Keyboard ditangani lewat notifikasi, hanya untuk inset tabel.** `KeyboardObserver` mendengarkan `keyboardWillChangeFrame` dan `keyboardWillHide`, lalu selalu memakai frame akhir keyboard (yang sudah termasuk input bar). Frame dikonversi dari koordinat layar ke koordinat `view` (benar juga untuk iPad split view dan form sheet). Tinggi overlap, durasi, dan curve animasinya dipakai untuk mengatur `contentInset` tabel. Observer berbasis block disimpan sebagai token dan dilepas di `deinit`.
 - **Binding MVVM berbasis closure, tanpa Combine.** `ChatViewModel` mengirim `Update` granular (`insertedRow`, `updatedRow`, `banner`, `sendEnabled`) lewat satu closure `onUpdate`. Tabel memakai `insertRows`/`reloadRows`, bukan `reloadData`. Callback `ChatService` dipindah ke main thread sekali saja di ViewModel.
 - **Core diakses UI lewat access level `package` (Swift 5.9).** Tipe seperti `ChatService` dan `ChatMessage` terlihat oleh target `MiniChatSDK`, tapi tidak oleh aplikasi pemakai.
 - **Auto-scroll hanya jika user sudah dekat bagian bawah (≤ 80pt) atau pesan dikirim user sendiri.** Scroll dijalankan di completion `performBatchUpdates`, karena sebelum itu `contentSize` masih memakai `estimatedRowHeight` untuk baris baru dan scroll berhenti terlalu cepat.
-- **Banner koneksi:** "Menghubungkan…", "Terputus — mencoba lagi dalam N dtk" (tanpa countdown), lalu "Terhubung" selama 1,5 detik sebelum disembunyikan. Setiap perubahan dibacakan VoiceOver lewat announcement.
+- **Banner koneksi:** "Menghubungkan…" saat pertama kali connect, "Terputus — mencoba lagi dalam N dtk" (tanpa countdown) saat menunggu, "Terputus — menghubungkan ulang…" saat mencoba lagi setelah putus, lalu "Terhubung" selama 1,5 detik sebelum disembunyikan. Setiap perubahan dibacakan VoiceOver lewat announcement.
 - **Public API hanya `MiniChat`, `MiniChatConfiguration`, `MiniChatTheme`, dan `ReconnectPolicy`.** `ReconnectPolicy` diekspos lewat `public typealias`, sehingga aplikasi cukup `import MiniChatSDK`. Sudah dicek dengan package klien terpisah: API publik bisa di-compile, sedangkan `ChatService`, `ChatMessage`, `ChatViewController`, dan `ColorTokens` tidak terlihat.
 - **`makeChatViewController()` mengembalikan view controller biasa, tanpa navigation controller.** Host app yang memutuskan mau di-push atau di-present. Koneksi dibuka saat view dimuat dan ditutup saat view controller dilepas. Memanggilnya sebelum `configure` akan menghentikan aplikasi lewat `preconditionFailure` dengan pesan yang jelas. `configure` yang dipanggil ulang hanya berlaku untuk layar yang dibuat setelahnya.
 - **Batas waktu connect 5 detik di `StarscreamTransport`.** Kalau server mati (koneksi ditolak), `NWConnection` masuk state `.waiting`. Starscream 4.0.8 mengabaikan state itu dan tidak mengirim event apa pun, sehingga tanpa batas waktu koneksi tertahan di "Menghubungkan…" selamanya. Masalah ini ketemu saat diuji dengan server lokal yang dimatikan.
 - **`.xcodeproj` Example tidak di-commit.** Dibuat ulang dengan `xcodegen generate`.
+- **Example app memakai deployment target iOS 15.0, sedangkan package tetap iOS 12.0.** Xcode 27 menolak target aplikasi di bawah iOS 15. Package-nya sendiri tetap mendukung iOS 12.
 
 ## Batasan yang Diketahui
 

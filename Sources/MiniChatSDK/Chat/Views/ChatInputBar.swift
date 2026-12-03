@@ -16,6 +16,8 @@ final class ChatInputBar: UIView {
 
     init(colors: ColorTokens) {
         super.init(frame: .zero)
+        // As an input accessory view the bar must size itself from its constraints.
+        autoresizingMask = .flexibleHeight
         setUpViews(colors: colors)
         setUpConstraints()
         setSendEnabled(false)
@@ -24,6 +26,10 @@ final class ChatInputBar: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
+    }
+
+    override var intrinsicContentSize: CGSize {
+        .zero
     }
 
     func setSendEnabled(_ isEnabled: Bool) {
@@ -95,7 +101,7 @@ final class ChatInputBar: UIView {
             separator.heightAnchor.constraint(equalToConstant: 1 / UIScreen.main.scale),
 
             textView.topAnchor.constraint(equalTo: topAnchor, constant: Spacing.sm),
-            textView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Spacing.sm),
+            textView.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -Spacing.sm),
             textView.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor),
 
             placeholderLabel.topAnchor.constraint(equalTo: textView.topAnchor, constant: insets.top),

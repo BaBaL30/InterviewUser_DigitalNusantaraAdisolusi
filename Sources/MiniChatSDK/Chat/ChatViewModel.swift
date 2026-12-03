@@ -31,6 +31,7 @@ final class ChatViewModel {
     private var messages: [ChatMessage] = []
     private var rowIndexByID: [UUID: Int] = [:]
     private var hideBannerWorkItem: DispatchWorkItem?
+    private var isRecoveringConnection = false
     private let timeFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm"
@@ -118,16 +119,21 @@ final class ChatViewModel {
         hideBannerWorkItem?.cancel()
         switch state {
         case .connecting:
-            onUpdate?(.banner(ConnectionBannerViewModel(text: "Menghubungkan…", style: .warning)))
+            // A retry can take up to the connect timeout, so keep telling the user the connection was lost.
+            let text = isRecoveringConnection ? "Terputus — menghubungkan ulang…" : "Menghubungkan…"
+            onUpdate?(.banner(ConnectionBannerViewModel(text: text, style: .warning)))
         case .waitingToReconnect(_, let delay):
+            isRecoveringConnection = true
             let seconds = Int(delay.rounded(.up))
             onUpdate?(.banner(ConnectionBannerViewModel(text: "Terputus — mencoba lagi dalam \(seconds) dtk", style: .warning)))
         case .connected:
+            isRecoveringConnection = false
             onUpdate?(.banner(ConnectionBannerViewModel(text: "Terhubung", style: .success)))
             let workItem = DispatchWorkItem { [weak self] in self?.onUpdate?(.banner(nil)) }
             hideBannerWorkItem = workItem
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.connectedBannerDuration, execute: workItem)
         case .idle, .disconnected:
+            isRecoveringConnection = false
             onUpdate?(.banner(nil))
         }
     }

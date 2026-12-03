@@ -1,0 +1,25 @@
+name: MiniChatExample
+options:
+  bundleIdPrefix: dev.minichat
+  # Xcode 27 only builds apps for iOS 15+; the MiniChatSDK package itself still targets iOS 12.
+  deploymentTarget:
+    iOS: "15.0"
+packages:
+  MiniChatSDK:
+    path: ..
+targets:
+  MiniChatExample:
+    type: application
+    platform: iOS
+    sources:
+      - MiniChatExample
+    dependencies:
+      - package: MiniChatSDK
+    settings:
+      base:
+        INFOPLIST_FILE: MiniChatExample/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: dev.minichat.example
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"

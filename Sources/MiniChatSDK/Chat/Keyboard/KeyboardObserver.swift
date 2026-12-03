@@ -19,10 +19,10 @@ final class KeyboardObserver {
         let center = NotificationCenter.default
         tokens = [
             center.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: .main) { [weak self] in
-                self?.handle($0, isHiding: false)
+                self?.handle($0)
             },
             center.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak self] in
-                self?.handle($0, isHiding: true)
+                self?.handle($0)
             }
         ]
     }
@@ -31,12 +31,13 @@ final class KeyboardObserver {
         tokens.forEach(NotificationCenter.default.removeObserver)
     }
 
-    private func handle(_ notification: Notification, isHiding: Bool) {
+    // Always use the end frame: with an input accessory view a "hidden" keyboard still leaves the accessory on screen.
+    private func handle(_ notification: Notification) {
         guard let view = view, let userInfo = notification.userInfo else { return }
 
         let duration = (userInfo[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber)?.doubleValue ?? 0
         let rawCurve = (userInfo[UIResponder.keyboardAnimationCurveUserInfoKey] as? NSNumber)?.uintValue ?? 0
-        let overlap = isHiding ? 0 : overlapHeight(of: userInfo, in: view)
+        let overlap = overlapHeight(of: userInfo, in: view)
 
         // UIView.AnimationOptions stores the curve in bits 16-19.
         onChange(Change(overlapHeight: overlap, duration: duration, curve: UIView.AnimationOptions(rawValue: rawCurve << 16)))

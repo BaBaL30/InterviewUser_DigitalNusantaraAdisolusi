@@ -10,7 +10,6 @@ final class ChatViewController: UIViewController {
     private let tableView = UITableView(frame: .zero, style: .plain)
     private let banner: ConnectionBanner
     private let inputBar: ChatInputBar
-    private lazy var inputBarBottom = inputBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
     private var keyboardObserver: KeyboardObserver?
 
     init(viewModel: ChatViewModel, colors: ColorTokens) {
@@ -25,6 +24,20 @@ final class ChatViewController: UIViewController {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
+    }
+
+    // The input bar is the input accessory view so UIKit moves it with the keyboard, including interactive dismissal.
+    override var canBecomeFirstResponder: Bool {
+        true
+    }
+
+    override var inputAccessoryView: UIView? {
+        inputBar
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        becomeFirstResponder()
     }
 
     override func viewDidLoad() {
@@ -52,20 +65,14 @@ final class ChatViewController: UIViewController {
         let stack = UIStackView(arrangedSubviews: [banner, tableView])
         stack.axis = .vertical
 
-        for subview in [stack, inputBar] {
-            subview.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(subview)
-        }
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
 
         NSLayoutConstraint.activate([
             stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             stack.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            stack.bottomAnchor.constraint(equalTo: inputBar.topAnchor),
-
-            inputBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            inputBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            inputBarBottom
+            stack.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
     }
 
@@ -126,16 +133,25 @@ final class ChatViewController: UIViewController {
         }
     }
 
+    // The overlap covers the keyboard plus the input bar; the table already insets for the safe area itself.
     private func applyKeyboard(_ change: KeyboardObserver.Change) {
         let wasNearBottom = isNearBottom
-        // The input bar already sits above the safe area, so only the part of the keyboard below it counts.
-        inputBarBottom.constant = -max(0, change.overlapHeight - view.safeAreaInsets.bottom)
+        let bottomInset = max(0, max(change.overlapHeight, inputBar.bounds.height) - view.safeAreaInsets.bottom)
         UIView.animate(withDuration: change.duration, delay: 0, options: [change.curve, .beginFromCurrentState], animations: {
-            self.view.layoutIfNeeded()
+            self.setTableBottomInset(bottomInset)
             if wasNearBottom {
                 self.scrollToBottom(animated: false)
             }
         })
+    }
+
+    private func setTableBottomInset(_ inset: CGFloat) {
+        tableView.contentInset.bottom = inset
+        if #available(iOS 13, *) {
+            tableView.verticalScrollIndicatorInsets.bottom = inset
+        } else {
+            tableView.scrollIndicatorInsets.bottom = inset
+        }
     }
 
     private func scrollToBottom(animated: Bool) {
