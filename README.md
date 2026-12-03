@@ -39,6 +39,8 @@ _Menyusul._
 - **Status pesan masuk selalu `.sent`.** Status hanya bermakna untuk pesan keluar, jadi tidak dibuat optional.
 - **Backoff eksponensial + jitter.** `delay = min(maxDelay, baseDelay × multiplier^attempt)`, lalu dikali faktor acak `1 ± jitter` dan di-clamp ke `[0, maxDelay]`. Jitter mencegah banyak klien reconnect bersamaan setelah server pulih. Sumber acak di-inject supaya test deterministik.
 - **`ReconnectPolicy` didefinisikan `public` di `MiniChatCore`** karena dipakai oleh `ConnectionManager` dan juga oleh konfigurasi publik.
+- **Queue penuh membuang pesan paling lama dan menandainya `.failed`.** Kapasitas default 100. Pesan terbaru biasanya yang paling relevan bagi user, dan pesan yang dibuang tetap terlihat di UI dengan status "Gagal", bukan hilang diam-diam.
+- **`OutboxQueue` adalah value type tanpa lock.** Thread-safety ditangani di satu tempat, yaitu serial queue milik `ChatService`. Write yang gagal dikembalikan ke depan antrian tanpa memperhitungkan kapasitas, karena pesan itu sudah dihitung saat masuk.
 - **`.xcodeproj` Example tidak di-commit.** Dibuat ulang dengan `xcodegen generate`.
 
 ## Batasan yang Diketahui
