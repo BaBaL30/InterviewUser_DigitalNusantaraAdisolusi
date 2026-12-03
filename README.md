@@ -55,6 +55,8 @@ _Menyusul._
 - **Kontras teks (WCAG):** putih di atas `#2F6BFF` 4.5:1, teks masuk 16.3:1 (light) dan 12.5:1 (dark). `secondaryText` `#6B7280` di atas bubble masuk light hanya 4.24:1, jadi waktu dan status di dalam bubble memakai warna teks bubble itu sendiri. `secondaryText` hanya dipakai di atas background. Teks putih di banner amber light hanya 2.15:1, jadi ditambah token `bannerText`: gelap di light mode (8.65:1), putih di dark mode (5.02:1).
 - **Banner memakai font footnote semibold yang tetap ikut Dynamic Type**, lewat `UIFontMetrics`, karena `preferredFont` tidak punya opsi ketebalan.
 - **Satu `MessageBubbleCell` untuk dua arah.** Cell menyimpan dua set constraint, outgoing (menempel kanan) dan incoming (menempel kiri), lalu mengaktifkan salah satunya saat `configure`. Lebar bubble dibatasi maksimal 75% lebar konten, dan tingginya mengikuti Auto Layout (`automaticDimension`).
+- **Input bar tumbuh lewat intrinsic size `UITextView`.** Selama isinya muat, scroll dimatikan sehingga tinggi mengikuti isi. Lewat 5 baris, scroll dinyalakan dan tinggi dikunci. Tinggi baris dihitung dari `ascender - descender + leading`, karena `font.lineHeight` tidak memasukkan leading yang dipakai `UITextView`. Batasnya dihitung ulang saat ukuran Dynamic Type berubah.
+- **Keyboard ditangani lewat notifikasi.** `KeyboardObserver` mendengarkan `keyboardWillChangeFrame` dan `keyboardWillHide`, mengonversi frame keyboard dari koordinat layar ke koordinat `view` (benar juga untuk iPad split view dan form sheet), lalu mengirim tinggi overlap beserta durasi dan curve animasinya. Observer berbasis block disimpan sebagai token dan dilepas di `deinit`.
 - **`.xcodeproj` Example tidak di-commit.** Dibuat ulang dengan `xcodegen generate`.
 
 ## Batasan yang Diketahui
