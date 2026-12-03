@@ -12,7 +12,34 @@ Swift Package (iOS 12+) berisi layar chat UIKit dan koneksi WebSocket dengan rec
 
 ## Instalasi
 
-_Menyusul._
+Tambahkan package lewat Swift Package Manager (Xcode: *File → Add Package Dependencies…*), atau di `Package.swift`:
+
+```swift
+.package(url: "https://github.com/BaBaL30/InterviewUser_DigitalNusantaraAdisolusi.git", branch: "main")
+```
+
+lalu tambahkan produk `MiniChatSDK` ke target aplikasi.
+
+Pemakaian:
+
+```swift
+import MiniChatSDK
+
+MiniChat.configure(url: URL(string: "wss://echo.websocket.org")!)
+let chat = MiniChat.makeChatViewController()
+navigationController?.pushViewController(chat, animated: true)
+```
+
+Konfigurasi lengkap:
+
+```swift
+MiniChat.configure(MiniChatConfiguration(
+    url: serverURL,
+    title: "Support",
+    theme: MiniChatTheme(primary: .systemGreen),
+    reconnectPolicy: ReconnectPolicy(baseDelay: 1, maxDelay: 15, multiplier: 2, jitter: 0.2)
+))
+```
 
 ## Cara Menjalankan
 
@@ -53,7 +80,41 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 
 ## Arsitektur
 
-_Menyusul._
+```
+ChatViewController ──binds──▶ ChatViewModel ──▶ ChatService ──▶ ConnectionManager ──▶ WebSocketTransport
+       ▲                            │                 │                │                       │
+       └──── Update (main) ◀────────┘           OutboxQueue      BackoffCalculator,     StarscreamTransport
+                                                MessageCodec     Scheduler, NetworkMonitor
+```
+
+- **View** (`ChatViewController`, cell, input bar, banner) hanya merender dan meneruskan aksi user. Tidak tahu soal WebSocket.
+- **ViewModel** (`ChatViewModel`) mengubah event domain menjadi baris `MessageCellViewModel`, banner koneksi, dan status tombol kirim. Semua output dikirim di main thread.
+- **Service** (`ChatService`) adalah API domain: `start()`, `stop()`, `send(text:)`, dengan callback `onMessage`, `onStatusChange`, dan `onConnectionStateChange`. Ia menggabungkan koneksi, antrian, dan codec di satu serial queue.
+- **ConnectionManager** adalah state machine koneksi dan reconnect.
+- **Transport** adalah wrapper tipis di atas Starscream, di belakang protocol `WebSocketTransport`.
+
+Semua dependency di-inject lewat initializer. Satu-satunya state global adalah konfigurasi yang disimpan fasad `MiniChat`.
+
+### Struktur folder
+
+```
+├── Package.swift
+├── Sources/
+│   ├── MiniChatCore/          # Foundation saja, dites dengan swift test
+│   │   ├── Model/             # ChatMessage, MessageStatus
+│   │   ├── Codec/             # MessageCodec
+│   │   ├── Connection/        # transport, ConnectionManager, backoff, NetworkMonitor
+│   │   ├── Queue/             # OutboxQueue
+│   │   ├── Service/           # ChatService
+│   │   └── Support/           # Scheduler, Clock
+│   └── MiniChatSDK/           # UIKit + public API
+│       ├── MiniChat.swift, MiniChatConfiguration.swift
+│       ├── DesignSystem/      # token warna, tipografi, spacing, radius, theme
+│       └── Chat/              # ViewModel, ViewController, Views/, Keyboard/
+├── Tests/MiniChatCoreTests/   # test + Mocks/
+├── Example/                   # app contoh (XcodeGen)
+└── Server/                    # server echo Node
+```
 
 ## Keputusan Desain
 
@@ -97,8 +158,24 @@ _Menyusul._
 
 ## Batasan yang Diketahui
 
-_Menyusul._
+- **Riwayat dan antrian hanya di memori.** Menutup layar chat atau aplikasi menghapus riwayat dan pesan yang belum terkirim.
+- **"Terkirim" berarti write ke socket selesai**, bukan diterima server. Tanpa ack dari server, pesan bisa hilang kalau koneksi putus tepat setelah write.
+- **Tidak ada heartbeat/ping.** Koneksi yang mati tanpa close frame (misalnya jaringan hilang diam-diam) baru terdeteksi saat write gagal, saat OS menutup socket, atau saat `NetworkMonitor` melihat perubahan jaringan.
+- **Pesan yang dibuang karena antrian penuh tidak dikirim ulang.** Statusnya "Gagal" dan tidak ada tombol retry.
+- **Tidak diuji di iOS 12 sungguhan.** Xcode versi baru tidak menyediakan simulator iOS 12. Kompatibilitas dijaga lewat deployment target 12.0, pengecekan `#available`, dan build yang sukses.
+- **UI tidak punya test otomatis.** `ChatViewModelTests` dilewati karena butuh target test di simulator iOS (import UIKit). UI diuji manual lewat Example app.
+- **Teks UI berbahasa Indonesia dan di-hardcode**, belum lewat localization.
 
 ## Kalau Punya Waktu Lebih
 
-_Menyusul._
+- Persistensi riwayat dan outbox (Core Data atau SQLite).
+- Pindah ke `URLSessionWebSocketTask` saat minimum iOS 13, lalu hapus dependency Starscream. Cukup implementasi baru dari `WebSocketTransport`.
+- Heartbeat/ping untuk mendeteksi koneksi mati lebih cepat.
+- Ack dari server sebagai tanda terkirim, menggantikan write callback.
+- Tombol retry untuk pesan yang gagal.
+- Pagination riwayat.
+- UI test dan snapshot test, termasuk `ChatViewModelTests`.
+- Diffable Data Source (iOS 13+).
+- Localization.
+- Theming lebih lengkap (font, warna bubble masuk).
+- CI dengan GitHub Actions untuk build dan test.
