@@ -56,6 +56,12 @@ final class ConnectionManager {
         transport.send(text, completion: completion)
     }
 
+    func handleWriteFailure() {
+        guard state == .connected else { return }
+        transport.disconnect()
+        scheduleReconnect()
+    }
+
     private func connect() {
         cancelPendingReconnect()
         state = .connecting

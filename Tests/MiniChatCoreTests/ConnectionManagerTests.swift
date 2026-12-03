@@ -160,6 +160,16 @@ final class ConnectionManagerTests: XCTestCase {
         XCTAssertEqual(didWrite, true)
     }
 
+    func testWriteFailureDropsConnectionAndSchedulesReconnect() {
+        manager.start()
+        transport.simulate(.connected)
+
+        manager.handleWriteFailure()
+
+        XCTAssertEqual(transport.disconnectCount, 1)
+        XCTAssertEqual(manager.state, .waitingToReconnect(attempt: 1, delay: 1))
+    }
+
     func testIncomingTextIsForwarded() {
         var received: [String] = []
         manager.onText = { received.append($0) }

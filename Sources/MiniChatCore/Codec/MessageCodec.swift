@@ -18,7 +18,9 @@ struct MessageCodec {
             text: message.text,
             sentAt: Int64((message.sentAt.timeIntervalSince1970 * 1000).rounded())
         )
-        let data = try JSONEncoder().encode(envelope)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let data = try encoder.encode(envelope)
         return String(decoding: data, as: UTF8.self)
     }
 

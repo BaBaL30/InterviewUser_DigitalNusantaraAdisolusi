@@ -47,6 +47,9 @@ _Menyusul._
 - **Waktu dan jaringan di-inject.** `Scheduler` (produksi: `DispatchScheduler`, test: `ManualScheduler`) dan `NetworkMonitoring` membuat test reconnect deterministik tanpa `sleep`.
 - **`NetworkMonitor` memakai `NWPathMonitor` (iOS 12+).** Saat jaringan kembali dan koneksi sedang menunggu reconnect, timer dibatalkan dan koneksi langsung dicoba lagi. Monitor dibuat ulang setiap `start()` karena `NWPathMonitor` yang sudah di-cancel tidak bisa di-start lagi.
 - **Perpindahan ke background tidak ditangani khusus.** Kalau iOS memutus socket, alur reconnect biasa yang berjalan.
+- **`ChatService` mengirim satu pesan dalam satu waktu.** Pesan berikutnya baru dikirim setelah write sebelumnya selesai, sehingga urutan terjaga. Kalau write gagal atau koneksi putus saat pesan sedang dikirim, pesan kembali ke depan antrian dengan status `.queued`. Write yang gagal juga dianggap tanda koneksi putus, sehingga memicu reconnect.
+- **Semua state `ChatService` hidup di satu serial queue**, yang sama dengan queue milik transport, timer reconnect, dan `NetworkMonitor`. Callback juga dikirim di queue itu. ViewModel adalah satu-satunya titik yang pindah ke main thread.
+- **Echo ditampilkan sebagai bubble masuk baru, bukan menggantikan bubble keluar.** Envelope yang kembali dari server, apa pun id-nya, dirender sebagai pesan masuk dengan id baru. Dengan begitu id di UI tidak pernah bentrok, dan demo kiri-kanan langsung jalan dengan echo server.
 - **`.xcodeproj` Example tidak di-commit.** Dibuat ulang dengan `xcodegen generate`.
 
 ## Batasan yang Diketahui
